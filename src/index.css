@@ -1,0 +1,93 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background-color: #F8FBFF;
+}
+
+.animate-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tracking-widest-xl {
+  letter-spacing: 0.5em;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background-color: white !important;
+  }
+  #printable-area,
+  #printable-area * {
+    visibility: visible;
+  }
+  #printable-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+    background: white;
+    z-index: 9999;
+  }
+  #printable-area button,
+  .print\:hidden {
+    display: none !important;
+  }
+  .bg-white {
+    border: 1px solid #000 !important;
+    box-shadow: none !important;
+    margin-bottom: 10px !important;
+    break-inside: avoid;
+  }
+  .text-slate-300,
+  .text-slate-400,
+  .text-slate-500 {
+    color: #000 !important;
+  }
+  .bg-slate-50,
+  .bg-rose-50,
+  .bg-orange-50,
+  .bg-indigo-50,
+  .bg-emerald-50,
+  .bg-sky-50 {
+    background-color: transparent !important;
+    border: 1px solid #ccc !important;
+  }
+  .rounded-\[1\.8rem\],
+  .rounded-2xl,
+  .rounded-xl {
+    border-radius: 4px !important;
+  }
+  .print\:kop-garis {
+    border-bottom: 5px double #000 !important;
+  }
+}
