@@ -516,6 +516,8 @@ const SettingsView = memo(
       if (success) {
         setNewPelanggaranLabel("");
         showModal("Pelanggaran berhasil ditambahkan.");
+      } else {
+        showModal("Gagal menyimpan jenis pelanggaran ke database.", true);
       }
     }, [newPelanggaranLabel, addPelanggaran, showModal]);
 

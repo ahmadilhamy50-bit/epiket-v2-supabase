@@ -91,7 +91,7 @@ export default function App() {
     addPelanggaran,
     deletePelanggaran,
     replaceMasterTables,
-    reloadMasterData
+    reloadData: reloadMasterData
   } = useMasterData();
 
   const {

@@ -16,10 +16,18 @@ export const useConfig = () => {
   const saveConfig = useCallback(async (key, value) => {
     if (!isSupabaseConfigured || !supabase) return true;
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('epiket_config')
-        .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+        .upsert(
+          { key, value, updated_at: new Date().toISOString() },
+          { onConflict: 'key' }
+        )
+        .select();
+
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error('Perubahan ditolak oleh kebijakan akses (RLS) database.');
+      }
       return true;
     } catch (error) {
       console.error(`Failed to save config ${key}:`, error);
@@ -35,7 +43,15 @@ export const useConfig = () => {
 
       const map = {};
       (data || []).forEach((row) => {
-        map[row.key] = row.value;
+        let val = row.value;
+        if (typeof val === 'string') {
+          try {
+            val = JSON.parse(val);
+          } catch {
+            // Biarkan sebagai string biasa (misalnya appPin)
+          }
+        }
+        map[row.key] = val;
       });
 
       if (map.jadwalPiket) {
