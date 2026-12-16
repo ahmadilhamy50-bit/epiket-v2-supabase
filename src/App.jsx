@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Loader2, AlertTriangle } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useAuth } from './hooks/useAuth';
 import { useDatabase } from './hooks/useDatabase';
 import { useMasterData } from './hooks/useMasterData';
@@ -16,16 +16,64 @@ import BinaView from './views/BinaView';
 import RekapView from './views/RekapView';
 import SettingsView from './views/SettingsView';
 
+const TAB_STORAGE_KEY = 'epiket_active_tab';
+const SETTINGS_UNLOCK_KEY = 'epiket_settings_unlocked';
+
 export default function App() {
   const { session, profile, loading: authLoading, signIn, signOut } = useAuth();
   const isAdmin = Boolean(profile?.is_admin);
-  const [activeTab, setActiveTab] = useState('home');
+
+  const [activeTab, setActiveTabState] = useState(() => {
+    try {
+      return sessionStorage.getItem(TAB_STORAGE_KEY) || 'home';
+    } catch {
+      return 'home';
+    }
+  });
+
+  const setActiveTab = useCallback((tab) => {
+    setActiveTabState(tab);
+    try {
+      sessionStorage.setItem(TAB_STORAGE_KEY, tab);
+    } catch {
+      // Abaikan jika storage dibatasi
+    }
+  }, []);
+
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [isWarning, setIsWarning] = useState(false);
-  const [isSettingsUnlocked, setIsSettingsUnlocked] = useState(false);
+
+  const [isSettingsUnlocked, setIsSettingsUnlockedState] = useState(() => {
+    try {
+      return sessionStorage.getItem(SETTINGS_UNLOCK_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const setIsSettingsUnlocked = useCallback((val) => {
+    setIsSettingsUnlockedState(val);
+    try {
+      if (val) {
+        sessionStorage.setItem(SETTINGS_UNLOCK_KEY, 'true');
+      } else {
+        sessionStorage.removeItem(SETTINGS_UNLOCK_KEY);
+      }
+    } catch {
+      // Abaikan
+    }
+  }, []);
+
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
+
+  // State Pull-to-Refresh (Soft Refresh)
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isSoftRefreshing, setIsSoftRefreshing] = useState(false);
+  const touchStartYRef = useRef(0);
+  const isPullingRef = useRef(false);
+  const scrollContainerRef = useRef(null);
 
   const { isConnected, isLoading: dbLoading } = useDatabase();
 
@@ -42,7 +90,8 @@ export default function App() {
     updateSiswa,
     addPelanggaran,
     deletePelanggaran,
-    replaceMasterTables
+    replaceMasterTables,
+    reloadMasterData
   } = useMasterData();
 
   const {
@@ -51,7 +100,8 @@ export default function App() {
     deleteLaporan,
     updateLaporan,
     saveTindakLanjut,
-    replaceAllLaporan
+    replaceAllLaporan,
+    reloadLaporan
   } = useLaporan();
 
   const {
@@ -63,14 +113,15 @@ export default function App() {
     setAppPin,
     kopSurat,
     setKopSurat,
-    saveConfig
+    saveConfig,
+    reloadConfig
   } = useConfig();
 
   useEffect(() => {
     if (activeTab !== 'settings') {
       setIsSettingsUnlocked(false);
     }
-  }, [activeTab]);
+  }, [activeTab, setIsSettingsUnlocked]);
 
   const showModal = useCallback((msg, warning = false) => {
     setSuccessMessage(msg);
@@ -82,6 +133,66 @@ export default function App() {
     setShowSuccessModal(false);
     setIsWarning(false);
   }, []);
+
+  // Eksekusi Soft Refresh (Sinkronisasi ulang database tanpa pindah halaman)
+  const triggerSoftRefresh = useCallback(async () => {
+    if (isSoftRefreshing) return;
+    setIsSoftRefreshing(true);
+    try {
+      await Promise.all([
+        typeof reloadConfig === 'function' ? reloadConfig() : Promise.resolve(),
+        typeof reloadMasterData === 'function' ? reloadMasterData() : Promise.resolve(),
+        typeof reloadLaporan === 'function' ? reloadLaporan() : Promise.resolve()
+      ]);
+    } catch (err) {
+      console.error('Soft refresh error:', err);
+    } finally {
+      setTimeout(() => {
+        setIsSoftRefreshing(false);
+        setPullDistance(0);
+      }, 400);
+    }
+  }, [isSoftRefreshing, reloadConfig, reloadMasterData, reloadLaporan]);
+
+  // Handler Gestur Tarik ke Bawah (Pull-to-Refresh) di Layar Sentuh
+  const handleTouchStart = useCallback((e) => {
+    const container = scrollContainerRef.current;
+    if (!container || container.scrollTop > 0 || isSoftRefreshing) return;
+    touchStartYRef.current = e.touches[0].clientY;
+    isPullingRef.current = true;
+  }, [isSoftRefreshing]);
+
+  const handleTouchMove = useCallback((e) => {
+    if (!isPullingRef.current || isSoftRefreshing) return;
+    const container = scrollContainerRef.current;
+    if (!container || container.scrollTop > 0) {
+      isPullingRef.current = false;
+      setPullDistance(0);
+      return;
+    }
+
+    const currentY = e.touches[0].clientY;
+    const diff = currentY - touchStartYRef.current;
+    if (diff > 0) {
+      // Hambatan elastis agar terasa natural seperti aplikasi native
+      const damped = Math.min(diff * 0.45, 85);
+      setPullDistance(damped);
+    } else {
+      setPullDistance(0);
+    }
+  }, [isSoftRefreshing]);
+
+  const handleTouchEnd = useCallback(() => {
+    if (!isPullingRef.current) return;
+    isPullingRef.current = false;
+
+    if (pullDistance >= 55) {
+      setPullDistance(55);
+      triggerSoftRefresh();
+    } else {
+      setPullDistance(0);
+    }
+  }, [pullDistance, triggerSoftRefresh]);
 
   const confirmDelete = useCallback((itemId, itemName) => {
     setDeleteConfirmation({ id: itemId, name: itemName });
@@ -127,7 +238,6 @@ export default function App() {
   const binaList = laporanHarian.filter((item) => {
     if (!item.statusTl || item.statusTl === 'none') return false;
 
-    // Kepsek, Admin, dan Kesiswaan memiliki akses pembinaan lintas kelas
     if (profile?.is_kepsek || profile?.is_admin || profile?.is_kesiswaan) {
       return true;
     }
@@ -186,7 +296,36 @@ export default function App() {
         onLogout={signOut}
       />
 
+      {/* Indikator Pull-to-Refresh (Soft Sync) */}
+      {(pullDistance > 0 || isSoftRefreshing) && (
+        <div
+          style={{ height: `${isSoftRefreshing ? 48 : pullDistance}px` }}
+          className="flex items-center justify-center overflow-hidden transition-all duration-150 bg-sky-50/80 border-b border-sky-100/60 shrink-0 print:hidden"
+        >
+          <div className="flex items-center gap-2 text-sky-700">
+            <RefreshCw
+              size={15}
+              className={isSoftRefreshing ? 'animate-spin' : ''}
+              style={{
+                transform: isSoftRefreshing ? undefined : `rotate(${pullDistance * 3}deg)`
+              }}
+            />
+            <span className="text-[10px] font-black uppercase tracking-wider">
+              {isSoftRefreshing
+                ? 'Menyinkronkan Data...'
+                : pullDistance >= 55
+                ? 'Lepas untuk Sinkronisasi'
+                : 'Tarik untuk Segarkan'}
+            </span>
+          </div>
+        </div>
+      )}
+
       <div
+        ref={scrollContainerRef}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
         className="flex-1 overflow-y-auto px-6 pb-32 print:p-0 print:overflow-visible"
         id="main-scroll-container"
       >

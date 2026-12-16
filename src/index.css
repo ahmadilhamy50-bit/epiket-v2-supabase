@@ -90,4 +90,8 @@ body {
   .print\:kop-garis {
     border-bottom: 5px double #000 !important;
   }
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
 }

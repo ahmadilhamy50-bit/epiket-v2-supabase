@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useMemo, useRef } from 'react';
+import { memo, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Lock,
   Unlock,
@@ -118,6 +118,23 @@ const SettingsView = memo(
     const [editKopAlamat, setEditKopAlamat] = useState(kopSurat.alamat);
     const [editMasterKop, setEditMasterKop] = useState(kopSurat.masterKopImage || "");
 
+    // Sinkronkan state form setiap kali data kopSurat dari Supabase selesai dimuat
+    useEffect(() => {
+      if (kopSurat) {
+        setEditKopInstansi(kopSurat.instansi || '');
+        setEditKopDinas(kopSurat.dinas || '');
+        setEditKopSekolah(kopSurat.sekolah || '');
+        setEditKopAlamat(kopSurat.alamat || '');
+        setEditMasterKop(kopSurat.masterKopImage || '');
+      }
+    }, [kopSurat]);
+
+    useEffect(() => {
+      if (nominalDendaPerPoin !== undefined) {
+        setEditDendaInput(nominalDendaPerPoin.toString());
+      }
+    }, [nominalDendaPerPoin]);
+
     const fileInputRef = useRef(null);
     const restoreInputRef = useRef(null);
     const masterKopInputRef = useRef(null);
@@ -150,7 +167,9 @@ const SettingsView = memo(
       const success = await saveConfig('kopSurat', newKop);
       if (success) {
         setKopSurat(newKop);
-        showModal("Master Kop Surat berhasil disimpan.");
+        showModal("Master Kop Surat berhasil disimpan ke database.");
+      } else {
+        showModal("Gagal menyimpan Kop Surat ke database. Periksa koneksi atau ukuran gambar.", true);
       }
     }, [
       editKopInstansi,
