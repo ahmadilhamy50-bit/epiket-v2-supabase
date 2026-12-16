@@ -3,21 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>e-Piket SMP - Sistem Manajemen Piket</title>
-    <meta name="description" content="Sistem Manajemen Piket & Pembinaan Kedisiplinan Siswa" />
-    <meta name="theme-color" content="#0e7490" />
+    <meta name="theme-color" content="#0369a1" />
 
-    <!-- Favicon & Ikon PWA -->
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>e-Piket — Sistem Kedisiplinan & Piket Sekolah</title>
+    <meta name="description" content="Aplikasi Pencatatan Pelanggaran, Keterlambatan, Rekap Poin, dan Surat Panggilan Siswa." />
 
-    <!-- Konfigurasi Mode Aplikasi Mandiri (iOS / Android) -->
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="e-Piket" />
+    <!-- Favicon Utama untuk Tab Browser & Dashboard Vercel -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
+    <link rel="shortcut icon" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Open Graph / Pratinjau saat Link Dibagikan (WA, Telegram, dll) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://epiket-v2-supabase.vercel.app/" />
+    <meta property="og:title" content="e-Piket — Sistem Kedisiplinan & Piket Sekolah" />
+    <meta property="og:description" content="Aplikasi Pencatatan Pelanggaran, Keterlambatan, Rekap Poin, dan Surat Panggilan Siswa." />
+    <meta property="og:image" content="https://epiket-v2-supabase.vercel.app/pwa-512x512.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
   </head>
-  <body class="bg-[#F8FBFF] text-slate-900 antialiased">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
