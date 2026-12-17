@@ -5,6 +5,7 @@ import { useDatabase } from './hooks/useDatabase';
 import { useMasterData } from './hooks/useMasterData';
 import { useLaporan } from './hooks/useLaporan';
 import { useConfig } from './hooks/useConfig';
+import { useJurnalGW } from './hooks/useJurnalGW';
 import Header from './components/Header';
 import BottomNav from './components/BottomNav';
 import Modal from './components/Modal';
@@ -95,6 +96,14 @@ export default function App() {
   } = useMasterData();
 
   const {
+    listJurnalGW,
+    addJurnalGW,
+    updateJurnalGW,
+    deleteJurnalGW,
+    reloadJurnalGW
+  } = useJurnalGW();
+
+  const {
     laporanHarian,
     addLaporan,
     deleteLaporan,
@@ -142,7 +151,8 @@ export default function App() {
       await Promise.all([
         typeof reloadConfig === 'function' ? reloadConfig() : Promise.resolve(),
         typeof reloadMasterData === 'function' ? reloadMasterData() : Promise.resolve(),
-        typeof reloadLaporan === 'function' ? reloadLaporan() : Promise.resolve()
+        typeof reloadLaporan === 'function' ? reloadLaporan() : Promise.resolve(),
+        typeof reloadJurnalGW === 'function' ? reloadJurnalGW() : Promise.resolve()
       ]);
     } catch (err) {
       console.error('Soft refresh error:', err);
@@ -152,7 +162,7 @@ export default function App() {
         setPullDistance(0);
       }, 400);
     }
-  }, [isSoftRefreshing, reloadConfig, reloadMasterData, reloadLaporan]);
+  }, [isSoftRefreshing, reloadConfig, reloadMasterData, reloadLaporan, reloadJurnalGW]);
 
   // Handler Gestur Tarik ke Bawah (Pull-to-Refresh) di Layar Sentuh
   const handleTouchStart = useCallback((e) => {
@@ -354,8 +364,14 @@ export default function App() {
           <BinaView
             binaList={binaList}
             dataSiswa={dataSiswa}
+            dataGuru={dataGuru}
+            kopSurat={kopSurat}
             profile={profile}
             onSaveTl={saveTindakLanjut}
+            listJurnalGW={listJurnalGW}
+            addJurnalGW={addJurnalGW}
+            updateJurnalGW={updateJurnalGW}
+            deleteJurnalGW={deleteJurnalGW}
             showModal={showModal}
           />
         )}

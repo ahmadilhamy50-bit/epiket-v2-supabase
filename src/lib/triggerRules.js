@@ -39,6 +39,8 @@ export function evaluateTrigger(newLog, laporanHarian = []) {
       statusTl: 'menunggu',
       pemicuTl: 'Kasus Kategori Berat',
     };
+  }
+  
   // 1b. Kasus Kategori Sedang kelipatan 2x -> Trigger TL
   if (newLog.tipe === 'Kasus' && newLog.kategori === 'sedang') {
     const kasusSedangSebelumnya = laporanHarian.filter(
@@ -56,7 +58,6 @@ export function evaluateTrigger(newLog, laporanHarian = []) {
         pemicuTl: `Kasus Sedang Berulang (${totalSedang}x)`,
       };
     }
-  }  
   }
 
   // Ambil seluruh riwayat milik siswa yang sama

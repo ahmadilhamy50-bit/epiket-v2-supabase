@@ -17,6 +17,7 @@ import {
   ZoomIn
 } from 'lucide-react';
 import { uploadDokumentasiTl } from '../lib/imageHelper';
+import JurnalGWSection from '../components/JurnalGWSection';
 
 const TINDAKAN_GW = ['Konseling Individu', 'Pembinaan Karakter', 'Konseling Lanjutan'];
 const TINDAKAN_WALAS = [
@@ -45,7 +46,19 @@ const parseFotoList = (fotoStr) => {
     .filter(Boolean);
 };
 
-const BinaView = memo(({ binaList = [], dataSiswa = [], profile, onSaveTl, showModal }) => {
+const BinaView = memo(({
+  binaList = [],
+  dataSiswa = [],
+  dataGuru = [],
+  kopSurat,
+  profile,
+  onSaveTl,
+  listJurnalGW = [],
+  addJurnalGW,
+  deleteJurnalGW,
+  showModal
+}) => {
+  const [mainTab, setMainTab] = useState('tl'); // 'tl' | 'jurnal_gw'
   const [filterTab, setFilterTab] = useState('perlu_tl');
   const [selectedItem, setSelectedItem] = useState(null);
   const [jenisTindakan, setJenisTindakan] = useState('');
@@ -600,111 +613,148 @@ const BinaView = memo(({ binaList = [], dataSiswa = [], profile, onSaveTl, showM
         </div>
       </div>
 
-      {/* Tab Filter Status */}
-      <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-4 gap-1">
-        {[
-          { id: 'perlu_tl', label: `Perlu (${counts.perlu_tl})` },
-          { id: 'proses', label: `Proses (${counts.proses})` },
-          { id: 'selesai', label: `Selesai (${counts.selesai})` },
-          { id: 'semua', label: `Semua (${counts.semua})` }
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setFilterTab(tab.id)}
-            className={`py-2 px-1.5 rounded-xl text-[10px] font-black transition-all ${
-              filterTab === tab.id
-                ? 'bg-white text-sky-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      {/* Switcher Sub-Tab: Tindak Lanjut vs Jurnal Pertemuan GW */}
+      <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
+        <button
+          type="button"
+          onClick={() => setMainTab('tl')}
+          className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+            mainTab === 'tl' ? 'bg-white text-rose-700 shadow-sm' : 'text-slate-500'
+          }`}
+        >
+          Tindak Lanjut ({counts.perlu_tl})
+        </button>
+        <button
+          type="button"
+          onClick={() => setMainTab('jurnal_gw')}
+          className={`py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+            mainTab === 'jurnal_gw' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500'
+          }`}
+        >
+          Jurnal GW
+        </button>
       </div>
 
-      {/* Daftar Kartu */}
-      <div className="space-y-3">
-        {filteredList.length === 0 ? (
-          <div className="bg-white p-10 rounded-[2rem] border border-slate-100 text-center space-y-2">
-            <UserCheck className="mx-auto text-emerald-500" size={36} />
-            <p className="text-sm font-black text-slate-700">Tidak ada data pada tab ini</p>
-            <p className="text-xs font-bold text-slate-400">
-              Seluruh pembinaan siswa pada kategori ini sudah terkendali.
-            </p>
-          </div>
-        ) : (
-          filteredList.map((item) => {
-            const fotoCount = parseFotoList(item.fotoTl).length;
-            return (
-              <div
-                key={item.id}
-                onClick={() => handleSelectItem(item)}
-                className={`p-4 rounded-[1.8rem] border transition-all cursor-pointer space-y-2 shadow-sm ${
-                  item.isOverdue
-                    ? 'bg-rose-50/60 border-rose-200 hover:border-rose-400'
-                    : 'bg-white border-sky-100 hover:border-sky-300'
+      {mainTab === 'jurnal_gw' ? (
+        <JurnalGWSection
+          dataSiswa={dataSiswa}
+          dataGuru={dataGuru}
+          kopSurat={kopSurat}
+          profile={profile}
+          listJurnalGW={listJurnalGW}
+          addJurnalGW={addJurnalGW}
+          deleteJurnalGW={deleteJurnalGW}
+          showModal={showModal}
+        />
+      ) : (
+        <>
+          {/* Tab Filter Status */}
+          <div className="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-4 gap-1">
+            {[
+              { id: 'perlu_tl', label: `Perlu (${counts.perlu_tl})` },
+              { id: 'proses', label: `Proses (${counts.proses})` },
+              { id: 'selesai', label: `Selesai (${counts.selesai})` },
+              { id: 'semua', label: `Semua (${counts.semua})` }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFilterTab(tab.id)}
+                className={`py-2 px-1.5 rounded-xl text-[10px] font-black transition-all ${
+                  filterTab === tab.id
+                    ? 'bg-white text-sky-900 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                <div className="flex justify-between items-start gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-black text-slate-900 truncate">
-                      {item.nama} ({item.kelas})
-                    </p>
-                    <p className="text-[10px] font-bold text-slate-400">
-                      GW: {item.guruWaliNama} &bull;{' '}
-                      {item.daysElapsed === 0 ? 'Hari ini' : `${item.daysElapsed} hari lalu`}
-                    </p>
-                  </div>
-                  {getStatusBadge(item)}
-                </div>
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-                {item.pemicuTl && (
-                  <p className="text-[11px] font-black text-rose-600 flex items-center gap-1">
-                    <MessageSquareWarning size={12} /> {item.pemicuTl}
-                  </p>
-                )}
-
-                <p className="text-xs font-bold text-slate-600 line-clamp-2">{item.detail}</p>
-
-                {item.catatanTl && (
-                  <div className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100 line-clamp-2 whitespace-pre-line">
-                    {item.catatanTl}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between pt-0.5">
-                  {fotoCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-100">
-                      <Camera size={11} /> {fotoCount} Foto Dokumentasi
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-
-                  {/* Tombol Reminder WA Khusus Kepsek & Admin */}
-                  {isKepsekOrAdmin && item.statusTl !== 'selesai' && (
-                    <button
-                      type="button"
-                      onClick={(e) => handleCopyReminderWa(e, item)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider shadow-sm active:scale-95"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check size={12} /> Tersalin
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} /> Ingatkan via WA
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
+          {/* Daftar Kartu */}
+          <div className="space-y-3">
+            {filteredList.length === 0 ? (
+              <div className="bg-white p-10 rounded-[2rem] border border-slate-100 text-center space-y-2">
+                <UserCheck className="mx-auto text-emerald-500" size={36} />
+                <p className="text-sm font-black text-slate-700">Tidak ada data pada tab ini</p>
+                <p className="text-xs font-bold text-slate-400">
+                  Seluruh pembinaan siswa pada kategori ini sudah terkendali.
+                </p>
               </div>
-            );
-          })
-        )}
-      </div>
+            ) : (
+              filteredList.map((item) => {
+                const fotoCount = parseFotoList(item.fotoTl).length;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => handleSelectItem(item)}
+                    className={`p-4 rounded-[1.8rem] border transition-all cursor-pointer space-y-2 shadow-sm ${
+                      item.isOverdue
+                        ? 'bg-rose-50/60 border-rose-200 hover:border-rose-400'
+                        : 'bg-white border-sky-100 hover:border-sky-300'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-slate-900 truncate">
+                          {item.nama} ({item.kelas})
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-400">
+                          GW: {item.guruWaliNama} &bull;{' '}
+                          {item.daysElapsed === 0 ? 'Hari ini' : `${item.daysElapsed} hari lalu`}
+                        </p>
+                      </div>
+                      {getStatusBadge(item)}
+                    </div>
+
+                    {item.pemicuTl && (
+                      <p className="text-[11px] font-black text-rose-600 flex items-center gap-1">
+                        <MessageSquareWarning size={12} /> {item.pemicuTl}
+                      </p>
+                    )}
+
+                    <p className="text-xs font-bold text-slate-600 line-clamp-2">{item.detail}</p>
+
+                    {item.catatanTl && (
+                      <div className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100 line-clamp-2 whitespace-pre-line">
+                        {item.catatanTl}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-0.5">
+                      {fotoCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-100">
+                          <Camera size={11} /> {fotoCount} Foto Dokumentasi
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+
+                      {/* Tombol Reminder WA Khusus Kepsek & Admin */}
+                      {isKepsekOrAdmin && item.statusTl !== 'selesai' && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleCopyReminderWa(e, item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black uppercase tracking-wider shadow-sm active:scale-95"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check size={12} /> Tersalin
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} /> Ingatkan via WA
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 });
